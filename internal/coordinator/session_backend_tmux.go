@@ -50,6 +50,7 @@ func (b *TmuxSessionBackend) CreateSession(ctx context.Context, opts SessionCrea
 	var mcpServerName string
 	var agentToken string
 	var allowSkipPermissions bool
+	var allowAutoMode bool
 	var model string
 
 	if tmuxOpts, ok := opts.BackendOpts.(TmuxCreateOpts); ok {
@@ -64,6 +65,7 @@ func (b *TmuxSessionBackend) CreateSession(ctx context.Context, opts SessionCrea
 		mcpServerName = tmuxOpts.MCPServerName
 		agentToken = tmuxOpts.AgentToken
 		allowSkipPermissions = tmuxOpts.AllowSkipPermissions
+		allowAutoMode = tmuxOpts.AllowAutoMode
 		model = tmuxOpts.Model
 	}
 	if mcpServerName == "" {
@@ -73,6 +75,10 @@ func (b *TmuxSessionBackend) CreateSession(ctx context.Context, opts SessionCrea
 	// Append --dangerously-skip-permissions when global toggle is on.
 	if allowSkipPermissions && !strings.Contains(command, "--dangerously-skip-permissions") {
 		command += " --dangerously-skip-permissions"
+	}
+	// Append --enable-auto-mode when global toggle is on.
+	if allowAutoMode && !strings.Contains(command, "--enable-auto-mode") {
+		command += " --enable-auto-mode"
 	}
 
 	// Append --model if a model override is specified.

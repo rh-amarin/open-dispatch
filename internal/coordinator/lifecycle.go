@@ -362,8 +362,17 @@ func (s *Server) spawnAgentService(spaceName, agentName string, req spawnRequest
 	}
 
 	ctx := context.Background()
-	if backend.Name() == "tmux" && s.allowSkipPermissions && spawnCommand == "" {
-		spawnCommand = "claude --dangerously-skip-permissions"
+	if backend.Name() == "tmux" && spawnCommand == "" {
+		spawnCommand = "claude"
+		if s.allowSkipPermissions {
+			spawnCommand += " --dangerously-skip-permissions"
+		}
+		if s.allowAutoMode {
+			spawnCommand += " --enable-auto-mode"
+		}
+		if spawnCommand == "claude" {
+			spawnCommand = ""
+		}
 	}
 	var createOpts SessionCreateOpts
 	if backend.Name() == "ambient" {
@@ -394,6 +403,7 @@ func (s *Server) spawnAgentService(spaceName, agentName string, req spawnRequest
 				MCPServerName:        s.mcpServerName(),
 				AgentToken:           s.generateAgentToken(spaceName, agentName),
 				AllowSkipPermissions: s.allowSkipPermissions,
+				AllowAutoMode:        s.allowAutoMode,
 			},
 		}
 	}
@@ -577,10 +587,12 @@ func (s *Server) restartAgentService(spaceName, agentName string, req spawnReque
 
 	command := restartCommand
 	if command == "" {
+		command = "claude"
 		if s.allowSkipPermissions {
-			command = "claude --dangerously-skip-permissions"
-		} else {
-			command = "claude"
+			command += " --dangerously-skip-permissions"
+		}
+		if s.allowAutoMode {
+			command += " --enable-auto-mode"
 		}
 	}
 
@@ -648,6 +660,7 @@ func (s *Server) restartAgentService(spaceName, agentName string, req spawnReque
 				MCPServerName:        s.mcpServerName(),
 				AgentToken:           s.generateAgentToken(spaceName, canonical),
 				AllowSkipPermissions: s.allowSkipPermissions,
+				AllowAutoMode:        s.allowAutoMode,
 				Model:                restartModel,
 			},
 		}
@@ -849,7 +862,10 @@ func (s *Server) handleRestartAll(w http.ResponseWriter, r *http.Request, spaceN
 			workDir := ""
 			command := "claude"
 			if s.allowSkipPermissions {
-				command = "claude --dangerously-skip-permissions"
+				command += " --dangerously-skip-permissions"
+			}
+			if s.allowAutoMode {
+				command += " --enable-auto-mode"
 			}
 			initialPrompt := ""
 			model := ""
@@ -878,6 +894,7 @@ func (s *Server) handleRestartAll(w http.ResponseWriter, r *http.Request, spaceN
 					MCPServerName:        s.mcpServerName(),
 					AgentToken:           s.generateAgentToken(spaceName, t.name),
 					AllowSkipPermissions: s.allowSkipPermissions,
+					AllowAutoMode:        s.allowAutoMode,
 					Model:                model,
 				},
 			}

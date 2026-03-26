@@ -119,6 +119,7 @@ data/
 | `ODIS_API_TOKEN` | _(unset = open mode)_ | Bearer token for all mutating endpoints (POST/PATCH/DELETE/PUT). When unset, auth is disabled. |
 | `ODIS_ALLOWED_ORIGINS` | _(unset)_ | Comma-separated extra CORS origins beyond `localhost:8899` and `localhost:5173` |
 | `ODIS_ALLOW_SKIP_PERMISSIONS` | `false` | Set `true` to pass `--dangerously-skip-permissions` to Claude CLI in tmux sessions |
+| `ODIS_ALLOW_AUTO_MODE` | `false` | Set `true` to pass `--enable-auto-mode` to Claude CLI in tmux sessions |
 | `COORDINATOR_HOST` | _(all interfaces)_ | Listen interface override (e.g. `127.0.0.1`) |
 | `STALENESS_THRESHOLD` | `5m` | Duration after which an agent heartbeat is considered stale |
 | `LOG_FORMAT` | `text` | Log output format: `text` or `json` |

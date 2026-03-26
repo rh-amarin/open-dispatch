@@ -14,6 +14,7 @@ import (
 )
 
 const settingKeyAllowSkipPermissions = "allow_skip_permissions"
+const settingKeyAllowAutoMode = "allow_auto_mode"
 
 // loadSettings reads persisted settings from SQLite and applies them.
 // Called once at server startup; missing values are silently ignored (defaults apply).
@@ -22,12 +23,17 @@ func (s *Server) loadSettings() {
 		return
 	}
 	val, err := s.repo.GetSetting(settingKeyAllowSkipPermissions)
-	if err != nil || val == "" {
-		return
+	if err == nil && val != "" {
+		s.mu.Lock()
+		s.allowSkipPermissions = val == "true"
+		s.mu.Unlock()
 	}
-	s.mu.Lock()
-	s.allowSkipPermissions = val == "true"
-	s.mu.Unlock()
+	val2, err2 := s.repo.GetSetting(settingKeyAllowAutoMode)
+	if err2 == nil && val2 != "" {
+		s.mu.Lock()
+		s.allowAutoMode = val2 == "true"
+		s.mu.Unlock()
+	}
 }
 
 // saveSettings persists the current settings to SQLite.
@@ -36,12 +42,19 @@ func (s *Server) saveSettings() error {
 		return nil
 	}
 	s.mu.RLock()
-	val := "false"
+	skipVal := "false"
 	if s.allowSkipPermissions {
-		val = "true"
+		skipVal = "true"
+	}
+	autoVal := "false"
+	if s.allowAutoMode {
+		autoVal = "true"
 	}
 	s.mu.RUnlock()
-	return s.repo.SetSetting(settingKeyAllowSkipPermissions, val)
+	if err := s.repo.SetSetting(settingKeyAllowSkipPermissions, skipVal); err != nil {
+		return err
+	}
+	return s.repo.SetSetting(settingKeyAllowAutoMode, autoVal)
 }
 
 // buildMCPHandler creates the MCP server and returns an http.Handler for mounting at /mcp.
@@ -180,14 +193,18 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 
 	type settingsPayload struct {
 		AllowSkipPermissions bool `json:"allow_skip_permissions"`
+		AllowAutoMode        bool `json:"allow_auto_mode"`
 	}
 
 	switch r.Method {
 	case http.MethodGet:
+		s.mu.RLock()
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(settingsPayload{
 			AllowSkipPermissions: s.allowSkipPermissions,
+			AllowAutoMode:        s.allowAutoMode,
 		})
+		s.mu.RUnlock()
 
 	case http.MethodPatch:
 		var patch settingsPayload
@@ -197,15 +214,17 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 		}
 		s.mu.Lock()
 		s.allowSkipPermissions = patch.AllowSkipPermissions
+		s.allowAutoMode = patch.AllowAutoMode
 		s.mu.Unlock()
 		if err := s.saveSettings(); err != nil {
 			s.logEvent(fmt.Sprintf("settings save failed: %v", err))
 		}
-		s.logEvent(fmt.Sprintf("settings updated: allow_skip_permissions=%v", patch.AllowSkipPermissions))
-		w.Header().Set("Content-Type", "application/json")
+		s.logEvent(fmt.Sprintf("settings updated: allow_skip_permissions=%v allow_auto_mode=%v", patch.AllowSkipPermissions, patch.AllowAutoMode))
 		s.mu.RLock()
+		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(settingsPayload{
 			AllowSkipPermissions: s.allowSkipPermissions,
+			AllowAutoMode:        s.allowAutoMode,
 		})
 		s.mu.RUnlock()
 
