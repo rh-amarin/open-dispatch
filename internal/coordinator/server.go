@@ -84,6 +84,10 @@ type Server struct {
 	// environment variable (default off). This is a deliberate operator-level toggle —
 	// one decision applies to all agents uniformly.
 	allowSkipPermissions bool
+	// allowAutoMode, when true, appends --enable-auto-mode to every tmux-backend agent
+	// launch command. Controlled by the ODIS_ALLOW_AUTO_MODE environment variable
+	// (default off). Enables Claude's auto-accept mode for tool use without per-tool prompts.
+	allowAutoMode bool
 	personas             *PersonaStore
 	// spawnInProgress serializes concurrent spawn requests for the same agent.
 	// Keyed by "space/agent" (lowercase). LoadOrStore guards the TOCTOU window
@@ -136,6 +140,7 @@ func NewServer(port, dataDir string) *Server {
 		defaultBackend:       "tmux",
 		logger:               NewLogger(os.Stdout),
 		allowSkipPermissions: getEnvWithFallback("ODIS_ALLOW_SKIP_PERMISSIONS", "BOSS_ALLOW_SKIP_PERMISSIONS") == "true",
+		allowAutoMode:        os.Getenv("ODIS_ALLOW_AUTO_MODE") == "true",
 		personas:             nil, // initialized in Start() after DB is ready
 		apiToken:             getEnvWithFallback("ODIS_API_TOKEN", "BOSS_API_TOKEN"),
 	}

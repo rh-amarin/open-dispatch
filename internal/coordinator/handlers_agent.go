@@ -1564,9 +1564,15 @@ func (s *Server) handleCreateAgents(w http.ResponseWriter, r *http.Request, spac
 		}
 	} else {
 		sessionName := tmuxDefaultSession(spaceName, req.Name)
-		spawnCommand := ""
+		spawnCommand := "claude"
 		if s.allowSkipPermissions {
-			spawnCommand = "claude --dangerously-skip-permissions"
+			spawnCommand += " --dangerously-skip-permissions"
+		}
+		if s.allowAutoMode {
+			spawnCommand += " --enable-auto-mode"
+		}
+		if spawnCommand == "claude" {
+			spawnCommand = ""
 		}
 		createOpts = SessionCreateOpts{
 			SessionID: sessionName,
@@ -1579,6 +1585,7 @@ func (s *Server) handleCreateAgents(w http.ResponseWriter, r *http.Request, spac
 				MCPServerName:        s.mcpServerName(),
 				AgentToken:           s.generateAgentToken(spaceName, req.Name),
 				AllowSkipPermissions: s.allowSkipPermissions,
+				AllowAutoMode:        s.allowAutoMode,
 				Model:                req.Model,
 			},
 		}

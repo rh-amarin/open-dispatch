@@ -24,6 +24,7 @@ import {
 defineEmits<{ 'open-audio-guide': [] }>()
 
 const allowSkipPermissions = ref(false)
+const allowAutoMode = ref(false)
 const loading = ref(true)
 const saving = ref(false)
 const errorMsg = ref('')
@@ -72,6 +73,7 @@ onMounted(async () => {
   try {
     const settings = await api.getSettings()
     allowSkipPermissions.value = settings.allow_skip_permissions
+    allowAutoMode.value = settings.allow_auto_mode
   } catch (e: unknown) {
     errorMsg.value = e instanceof Error ? e.message : String(e)
   } finally {
@@ -83,8 +85,23 @@ async function toggleSkipPermissions(value: boolean) {
   saving.value = true
   errorMsg.value = ''
   try {
-    const updated = await api.updateSettings({ allow_skip_permissions: value })
+    const updated = await api.updateSettings({ allow_skip_permissions: value, allow_auto_mode: allowAutoMode.value })
     allowSkipPermissions.value = updated.allow_skip_permissions
+    allowAutoMode.value = updated.allow_auto_mode
+  } catch (e: unknown) {
+    errorMsg.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    saving.value = false
+  }
+}
+
+async function toggleAutoMode(value: boolean) {
+  saving.value = true
+  errorMsg.value = ''
+  try {
+    const updated = await api.updateSettings({ allow_skip_permissions: allowSkipPermissions.value, allow_auto_mode: value })
+    allowSkipPermissions.value = updated.allow_skip_permissions
+    allowAutoMode.value = updated.allow_auto_mode
   } catch (e: unknown) {
     errorMsg.value = e instanceof Error ? e.message : String(e)
   } finally {
@@ -147,6 +164,41 @@ async function toggleSkipPermissions(value: boolean) {
         </div>
         <p class="text-xs text-muted-foreground">
           Current state: <strong>{{ allowSkipPermissions ? 'Enabled' : 'Disabled' }}</strong>
+          <span v-if="saving" class="ml-2 text-muted-foreground">Saving…</span>
+        </p>
+      </div>
+
+      <!-- Auto mode toggle -->
+      <div class="rounded-lg border p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex flex-col gap-0.5">
+            <span class="font-medium text-sm">Allow Auto Mode</span>
+            <span class="text-xs text-muted-foreground">
+              Appends <code class="rounded bg-muted px-1">--enable-auto-mode</code> to every tmux agent launch command.
+              Agents will automatically accept tool use without per-tool confirmation prompts.
+            </span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            :aria-checked="allowAutoMode"
+            :disabled="saving"
+            :class="[
+              'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+              allowAutoMode ? 'bg-primary' : 'bg-input',
+            ]"
+            @click="toggleAutoMode(!allowAutoMode)"
+          >
+            <span
+              :class="[
+                'pointer-events-none block size-4 rounded-full bg-background shadow-lg ring-0 transition-transform',
+                allowAutoMode ? 'translate-x-5' : 'translate-x-0',
+              ]"
+            />
+          </button>
+        </div>
+        <p class="text-xs text-muted-foreground">
+          Current state: <strong>{{ allowAutoMode ? 'Enabled' : 'Disabled' }}</strong>
           <span v-if="saving" class="ml-2 text-muted-foreground">Saving…</span>
         </p>
       </div>

@@ -644,12 +644,12 @@ class ApiClient {
 
   // --------------- Settings ---------------
 
-  getSettings(): Promise<{ allow_skip_permissions: boolean }> {
-    return this.request<{ allow_skip_permissions: boolean }>('/settings')
+  getSettings(): Promise<{ allow_skip_permissions: boolean; allow_auto_mode: boolean }> {
+    return this.request<{ allow_skip_permissions: boolean; allow_auto_mode: boolean }>('/settings')
   }
 
-  updateSettings(patch: { allow_skip_permissions: boolean }): Promise<{ allow_skip_permissions: boolean }> {
-    return this.request<{ allow_skip_permissions: boolean }>('/settings', {
+  updateSettings(patch: { allow_skip_permissions: boolean; allow_auto_mode: boolean }): Promise<{ allow_skip_permissions: boolean; allow_auto_mode: boolean }> {
+    return this.request<{ allow_skip_permissions: boolean; allow_auto_mode: boolean }>('/settings', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
